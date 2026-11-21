@@ -2,6 +2,11 @@
 -- no per-chapter edits). Registered under `filters:` in _quarto.yml; the PDF
 -- is left untouched. In page order:
 --
+--   * "Nội dung liên quan trong các sách khác" (related in other books): at
+--     most three links (includes/related-books.json): this chapter in the
+--     English edition, then up to two chapters of the author's other books
+--     that match it. Plain URLs, never UTM tags: links between the book sites
+--     are counted as referrals by host.
 --   * "Trích dẫn mục này" (cite this section): APA and BibTeX for the chapter,
 --     with its title and URL (the book itself on the home page), from the
 --     book's entry in research-methods-mcp/sources.yml.
@@ -66,6 +71,44 @@ local function chapter_title(doc)
     if b.t == "Header" and b.level == 1 then return strip_number(pandoc.utils.stringify(b.content)) end
   end
   return nil
+end
+
+local related_cache
+local function related_for(stem)
+  if related_cache == nil then
+    related_cache = {}
+    local dir = pandoc.path.directory(PANDOC_SCRIPT_FILE)
+    local fh = io.open(pandoc.path.join({ dir, "related-books.json" }), "r")
+    if fh then
+      related_cache = quarto.json.decode(fh:read("a"))
+      fh:close()
+    end
+  end
+  return related_cache[stem] or {}
+end
+
+-- Every target is in English, so each link carries hreflang/lang="en".
+local function related_box(stem)
+  local items = {}
+  for i, r in ipairs(related_for(stem)) do
+    if i > 3 then break end
+    local note = r.english_edition and " (bản tiếng Anh)" or ""
+    local link = '<a href="' .. esc(r.url) .. '" hreflang="en">'
+    if r.title == r.book then
+      -- A whole book (the English edition on the home page): name it once.
+      link = link .. '<em lang="en">' .. esc(r.book) .. '</em></a>'
+    else
+      link = link .. '<span lang="en">' .. esc(r.title) .. '</span></a>, <em lang="en">' .. esc(r.book) .. '</em>'
+    end
+    table.insert(items, '<li>' .. link .. note .. '</li>')
+  end
+  if #items == 0 then return nil end
+  return table.concat({
+    '<div class="book-related" role="navigation" aria-label="Nội dung liên quan trong các sách khác">',
+    '<p class="book-endmatter-title">Nội dung liên quan trong các sách khác</p>',
+    '<ul>' .. table.concat(items) .. '</ul>',
+    '</div>',
+  }, "\n")
 end
 
 -- APA 7 as written in Vietnamese ("Trong" where English has "In"); the BibTeX
@@ -134,6 +177,8 @@ function Pandoc(doc)
   if SKIP[stem] then return nil end
 
   local parts = {}
+  local related = related_box(stem)
+  if related then table.insert(parts, related) end
   table.insert(parts, cite_box(stem, chapter_title(doc)))
   table.insert(parts, ai_box())
 
