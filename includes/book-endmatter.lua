@@ -1,14 +1,25 @@
 -- Appends the end-of-page boxes to every HTML page of the book (one filter,
 -- no per-chapter edits). Registered under `filters:` in _quarto.yml; the PDF
--- is left untouched.
+-- is left untouched. In page order:
 --
+--   * "Trích dẫn mục này" (cite this section): APA and BibTeX for the chapter,
+--     with its title and URL (the book itself on the home page), from the
+--     book's entry in research-methods-mcp/sources.yml.
 --   * "Dùng cuốn sách này với trợ lý AI của bạn" (use this book with your AI
 --     assistant): the Research Methods Library MCP endpoint tagged
 --     ?src=book-tidy-finance-vn-vi, a copy button, and Cursor and VS Code
 --     install buttons.
 --
--- The box sits at the very end of the page so it never pushes chapter content
+-- The boxes sit at the very end of the page so they never push chapter content
 -- down on phones. Styles are in styles.css (.book-endmatter).
+
+-- Citation fields, as in research-methods-mcp/sources.yml (id tidy_finance_vn_vi).
+local SITE = "https://mikenguyen13.github.io/tidy_finance_vn_vi/"
+local BOOK_TITLE = "Tài Chính Ứng Dụng với Python"
+local BOOK_KEY = "Nguyen2026TaiChinh"
+local AUTHOR_APA = "Nguyen, M."
+local AUTHOR_BIB = "Nguyen, Mike"
+local YEAR = "2026"
 
 local ENDPOINT = "https://research-methods-mcp.vercel.app/mcp?src=book-tidy-finance-vn-vi"
 local SERVER_SITE = "https://research-methods-mcp.vercel.app/"
@@ -27,6 +38,69 @@ local function page_stem()
   local path = quarto.doc.input_file or ""
   local name = path:match("([^/\\]+)$") or path
   return (name:gsub("%.qmd$", ""))
+end
+
+local function page_url(base, stem)
+  if stem == "index" then return base end
+  return base .. stem .. ".html"
+end
+
+local function esc(s)
+  return (s:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"):gsub('"', "&quot;"))
+end
+
+local function bib_esc(s)
+  return (s:gsub("([&%%#_])", "\\%1"))
+end
+
+-- Chapter title: the YAML title if there is one, else the first level-1 heading,
+-- without the chapter number Quarto puts in front ("15&nbsp; Ước lượng beta").
+local function strip_number(s)
+  s = s:gsub("^[%d%.]+\xC2\xA0%s*", "")
+  return (s:gsub("^%s+", ""):gsub("%s+$", ""))
+end
+
+local function chapter_title(doc)
+  if doc.meta.title then return strip_number(pandoc.utils.stringify(doc.meta.title)) end
+  for _, b in ipairs(doc.blocks) do
+    if b.t == "Header" and b.level == 1 then return strip_number(pandoc.utils.stringify(b.content)) end
+  end
+  return nil
+end
+
+-- APA 7 as written in Vietnamese ("Trong" where English has "In"); the BibTeX
+-- entry keeps the standard field names.
+local function cite_box(stem, title)
+  local url = page_url(SITE, stem)
+  local heading, apa, bib
+  if stem == "index" or title == nil then
+    heading = "Trích dẫn cuốn sách này"
+    apa = AUTHOR_APA .. " (" .. YEAR .. "). <em>" .. esc(BOOK_TITLE) .. "</em>. "
+      .. '<a href="' .. SITE .. '">' .. SITE .. '</a>'
+    bib = "@book{" .. BOOK_KEY .. ",\n"
+      .. "  author = {" .. AUTHOR_BIB .. "},\n"
+      .. "  title  = {" .. bib_esc(BOOK_TITLE) .. "},\n"
+      .. "  year   = {" .. YEAR .. "},\n"
+      .. "  url    = {" .. SITE .. "}\n}"
+  else
+    heading = "Trích dẫn mục này"
+    local key = BOOK_KEY .. "_" .. (stem:gsub("^%d+_", ""))
+    apa = AUTHOR_APA .. " (" .. YEAR .. "). " .. esc(title) .. ". Trong <em>" .. esc(BOOK_TITLE)
+      .. "</em>. " .. '<a href="' .. url .. '">' .. url .. '</a>'
+    bib = "@inbook{" .. key .. ",\n"
+      .. "  author  = {" .. AUTHOR_BIB .. "},\n"
+      .. "  title   = {" .. bib_esc(BOOK_TITLE) .. "},\n"
+      .. "  chapter = {" .. bib_esc(title) .. "},\n"
+      .. "  year    = {" .. YEAR .. "},\n"
+      .. "  url     = {" .. url .. "}\n}"
+  end
+  return table.concat({
+    '<div class="book-cite" role="region" aria-label="' .. heading .. '">',
+    '<p class="book-endmatter-title">' .. heading .. '</p>',
+    '<p class="book-cite-apa">' .. apa .. '</p>',
+    '<details><summary>BibTeX</summary><pre class="book-cite-bibtex">' .. esc(bib) .. '</pre></details>',
+    '</div>',
+  }, "\n")
 end
 
 local function ai_box()
@@ -60,6 +134,7 @@ function Pandoc(doc)
   if SKIP[stem] then return nil end
 
   local parts = {}
+  table.insert(parts, cite_box(stem, chapter_title(doc)))
   table.insert(parts, ai_box())
 
   doc.blocks:insert(pandoc.RawBlock("html",
