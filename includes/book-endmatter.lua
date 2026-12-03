@@ -12,8 +12,8 @@
 --     book's entry in research-methods-mcp/sources.yml.
 --   * "Dùng cuốn sách này với trợ lý AI của bạn" (use this book with your AI
 --     assistant): the Research Methods Library MCP endpoint tagged
---     ?src=book-tidy-finance-vn-vi, a copy button, and Cursor and VS Code
---     install buttons.
+--     ?src=book-tidy-finance-vn-vi, a copy button, Cursor and VS Code install
+--     buttons, and collapsed steps for the other assistants.
 --
 -- The boxes sit at the very end of the page so they never push chapter content
 -- down on phones. Styles are in styles.css (.book-endmatter).
@@ -26,7 +26,8 @@ local AUTHOR_APA = "Nguyen, M."
 local AUTHOR_BIB = "Nguyen, Mike"
 local YEAR = "2026"
 
-local ENDPOINT = "https://research-methods-mcp.vercel.app/mcp?src=book-tidy-finance-vn-vi"
+local SRC_ID = "book-tidy-finance-vn-vi"
+local ENDPOINT = "https://research-methods-mcp.vercel.app/mcp?src=" .. SRC_ID
 local SERVER_SITE = "https://research-methods-mcp.vercel.app/"
 -- Install links in the format of the research-methods-mcp README, with this
 -- book's tagged endpoint: Cursor takes base64 JSON, VS Code URL-encoded JSON.
@@ -150,13 +151,26 @@ local function ai_box()
   return table.concat({
     '<div class="book-ai-box" role="complementary" aria-label="Dùng cuốn sách này với trợ lý AI của bạn">',
     '<p class="book-endmatter-title">Dùng cuốn sách này với trợ lý AI của bạn</p>',
-    '<p>Đặt câu hỏi về cuốn sách này trong Claude, Cursor, VS Code hoặc ChatGPT và nhận câu trả lời có trích dẫn đến đúng mục trong sách.</p>',
+    '<p>Đặt câu hỏi về cuốn sách này trong Claude, ChatGPT, Gemini, Copilot, Cursor hoặc bất kỳ trợ lý nào hỗ trợ MCP và nhận câu trả lời có trích dẫn đến đúng mục trong sách.</p>',
     '<p class="book-ai-endpoint"><code>' .. ENDPOINT .. '</code> '
       .. '<button type="button" class="book-ai-copy" data-copy="' .. ENDPOINT .. '">Sao chép</button></p>',
     '<p class="book-ai-install">'
       .. '<a href="' .. CURSOR_INSTALL .. '"><img src="https://cursor.com/deeplink/mcp-install-dark.svg" alt="Thêm vào Cursor" height="24" loading="lazy"></a> '
-      .. '<a href="' .. VSCODE_INSTALL .. '"><img src="https://img.shields.io/badge/VS_Code-Install_server-0098FF?logo=visualstudiocode&amp;logoColor=white" alt="Cài đặt trong VS Code" height="24" loading="lazy"></a> '
-      .. '<a href="' .. SERVER_SITE .. '">Hướng dẫn cho các trợ lý khác</a></p>',
+      .. '<a href="' .. VSCODE_INSTALL .. '"><img src="https://img.shields.io/badge/VS_Code-Install_server-0098FF?logo=visualstudiocode&amp;logoColor=white" alt="Cài đặt trong VS Code" height="24" loading="lazy"></a></p>',
+    -- Steps for the other assistants, collapsed so the box stays small. Menu
+    -- names and commands stay in English, as the apps show them.
+    '<details class="book-ai-more"><summary>Thiết lập trong Claude, ChatGPT, Gemini và các trợ lý khác</summary>',
+    '<ul>',
+    '<li><strong>Claude</strong> (web, máy tính và thiết bị di động): Settings → Connectors → Add custom connector; dán địa chỉ ở trên.</li>',
+    '<li><strong>ChatGPT</strong> (web, gói trả phí): Settings → Apps → Advanced: bật developer mode, sau đó tạo một connector với địa chỉ ở trên và không xác thực (no authentication).</li>',
+    '<li><strong>Gemini</strong> (gemini.google.com): Settings → Connectors → Custom; dán địa chỉ ở trên.</li>',
+    '<li><strong>Le Chat, Perplexity, Copilot Studio</strong>: thêm một custom MCP connector với địa chỉ ở trên và không xác thực (no authentication).</li>',
+    '<li><strong>Claude Code</strong>: <code>claude mcp add --transport http research-methods ' .. ENDPOINT .. '</code></li>',
+    '<li><strong>Gemini CLI</strong>: <code>gemini mcp add --transport http research-methods ' .. ENDPOINT .. '</code></li>',
+    '<li><strong>Codex</strong>: <code>codex mcp add research-methods --url ' .. ENDPOINT .. '</code></li>',
+    '</ul>',
+    '<p><a href="' .. SERVER_SITE .. '?src=' .. SRC_ID .. '#setup">Windsurf, Zed và mọi trợ lý khác</a></p>',
+    '</details>',
     '</div>',
     '<script>',
     'document.addEventListener("click", function (e) {',
